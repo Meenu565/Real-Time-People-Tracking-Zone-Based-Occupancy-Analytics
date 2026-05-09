@@ -123,12 +123,16 @@ The dashboard is organized into three primary operational tabs:
 
 ## 10. Visualizations
 
-*   📊 **Occupancy Trend:** Line chart showing how many people were in each zone over time.
-*   🍩 **Visitor Distribution:** Share of total traffic per region.
-*   📉 **Dwell Time Bar:** Comparison of engagement levels across zones.
-*   🔥 **Occupancy Heatmap:** Visualizes "hotspots" where people spend the most time.
-*   🛤️ **Trajectory Map:** Displays the "flow rivers" of pedestrian movement.
-*   ⚖️ **Flow Balance:** Entry vs. Exit bars to identify accumulation points.
+
+<img width="1594" height="969" alt="image" src="https://github.com/user-attachments/assets/a37240f4-9b2b-4365-baaa-cb6578c7d7fc" />
+
+<img width="1098" height="938" alt="image" src="https://github.com/user-attachments/assets/5919b0d9-49a5-412b-b331-9d0cda8cbe67" />
+
+<img width="1433" height="979" alt="image" src="https://github.com/user-attachments/assets/0e9123c1-9fef-4a78-8bfb-a5db6edf4b3d" />
+<img width="1071" height="837" alt="image" src="https://github.com/user-attachments/assets/426ca8aa-7196-4699-b69b-cf9e156b6b50" />
+
+<img width="1426" height="963" alt="image" src="https://github.com/user-attachments/assets/52cfd01b-2848-4505-bfc0-0abd7d2d7c2f" />
+
 
 ---
 
@@ -205,19 +209,9 @@ pip install -r requirements.txt
 
 ---
 
-## 18. Results Preview
-
-*   **Dashboard Overview:** *[Placeholder: Add Screenshot]*
-*   **Annotated Video Feed:** *[Placeholder: Add Screenshot]*
-*   **Occupancy Analytics:** *[Placeholder: Add Screenshot]*
-*   **Density Heatmap:** *[Placeholder: Add Screenshot]*
-*   **Movement Trajectories:** *[Placeholder: Add Screenshot]*
-
----
-
 ## 19. Demo Video
 
-🚀 [Watch the Full Project Demo on YouTube/Google Drive](your-link-here)
+🚀 [Watch the Full Project Demo onGoogle Drive](https://drive.google.com/file/d/10x9iXxOVM9HDze73giqEWyhWIu-Zxd65/view?usp=sharing)
 
 ---
 
@@ -235,4 +229,3 @@ pip install -r requirements.txt
 This project demonstrates the power of modern Computer Vision in turning passive surveillance into active behavioral intelligence. By providing a bridge between raw video data and structured spatial analytics, it empowers facility managers and analysts to make data-driven decisions that improve efficiency, safety, and engagement.
 
 ---
-*Developed with ❤️ using Python and YOLOv8.*
