@@ -132,15 +132,6 @@ The dashboard is organized into three primary operational tabs:
 
 ---
 
-## 11. Track ID Analytics (New)
-
-The system now supports **Individual Behavioral Analysis**. Users can select a specific Tracking ID to:
-*   Visualize the exact movement path of that individual.
-*   Inspect their zone-by-zone dwell time breakdown.
-*   View a chronological log of their spatial transitions.
-
----
-
 ## 12. Performance Optimization
 
 *   **Frame Skipping:** Configurable skip logic (e.g., processing every 2nd frame) to double throughput on CPU-bound systems.
