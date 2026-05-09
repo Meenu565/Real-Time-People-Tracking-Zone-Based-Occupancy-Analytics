@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>People Tracking & Zone Analytics</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <style>
+        :root {
+            --bg: #0e0e10;
+            --surface: #16161a;
+            --surface-hover: #1c1c21;
+            --border: #262523;
+            --primary: #4f98a3;
+            --secondary: #a37950;
+            --text: #cdccca;
+            --muted: #797876;
+            --success: #4fa364;
+            --warning: #a34f82;
+            --insight-bg: rgba(79, 152, 163, 0.05);
+        }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        h1, h2, h3 { margin-top: 0; font-weight: 600; letter-spacing: -0.02em; }
+        .header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+        .header h1 { margin-bottom: 0.5rem; font-size: 1.75rem; }
+        
+        .tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+        .tab {
+            padding: 0.75rem 1.5rem;
+            cursor: pointer;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            font-weight: 500;
+        }
+        .tab:hover { color: var(--text); background: rgba(255,255,255,0.02); }
+        .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+        
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+        
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .kpi-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem;
+            transition: transform 0.2s ease;
+        }
+        .kpi-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+        .kpi-label { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.1em; margin-bottom: 0.4rem; }
+        .kpi-value { font-size: 1.75rem; font-weight: 700; color: var(--text); margin-bottom: 0.2rem; line-height: 1; }
+        .kpi-sub { color: var(--muted); font-size: 0.8rem; }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .chart-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            min-height: 450px;
+            display: flex;
+            flex-direction: column;
+        }
+        .plotly-graph { flex-grow: 1; min-height: 300px; }
+        
+        .ai-insight {
+            background: var(--insight-bg);
+            border-left: 3px solid var(--primary);
+            padding: 0.75rem 1rem;
+            margin-top: 1rem;
+            border-radius: 0 6px 6px 0;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .ai-insight strong { color: var(--primary); text-transform: uppercase; font-size: 0.7rem; display: block; margin-bottom: 0.25rem; }
+
+        #drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 4rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #drop-zone:hover, #drop-zone.dragover {
+            border-color: var(--primary);
+            background: rgba(79, 152, 163, 0.05);
+        }
+        
+        .btn {
+            background: var(--primary);
+            color: var(--bg);
+            border: none;
+            padding: 0.85rem 1.75rem;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: filter 0.2s;
+        }
+        .btn:hover:not(:disabled) { filter: brightness(1.1); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-outline {
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-outline:hover { background: var(--surface-hover); }
+        
+        .canvas-container {
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            display: inline-block;
+            background: #000;
+        }
+        
+        #zones-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        .zone-item {
+            background: var(--bg);
+            padding: 0.75rem;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .zone-item input {
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-weight: 500;
+            width: 100%;
+            outline: none;
+        }
+        
+        .video-container {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            background: #000;
+            aspect-ratio: 16 / 9;
+            margin-bottom: 1.5rem;
+        }
+        video { width: 100%; height: 100%; object-fit: contain; }
+        
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .static-img-card img {
+            width: 100%;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: block;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+        }
+        .spinner {
+            width: 48px;
+            height: 48px;
+            border: 5px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            margin: 0 auto 1.5rem;
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .download-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        .download-links a {
+            color: var(--text);
+            text-decoration: none;
+            padding: 0.75rem 1.25rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .download-links a:hover { border-color: var(--primary); background: var(--surface-hover); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header" style="text-align: center;">
+        <h1>Real-Time People Tracking & Zone-Based Occupancy Analytics</h1>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('setup')">Setup & Process</div>
+        <div class="tab" onclick="switchTab('video')" id="nav-video">Annotated Video</div>
+        <div class="tab" onclick="switchTab('analysis')" id="nav-analysis">Analysis</div>
+        <div class="tab" onclick="switchTab('tracks')" id="nav-tracks">Track Analytics</div>
+    </div>
+
+    <!-- TAB: SETUP -->
+    <div id="setup-tab" class="tab-content active">
+        <div class="card">
+            <h3>1. Upload Surveillance Footage</h3>
+            <div id="drop-zone">
+                <p style="font-size: 1.1rem; margin-bottom: 0.5rem;">Drag and drop video files here</p>
+                <p style="color: var(--muted); font-size: 0.9rem;">MP4, AVI, or MOV accepted (max 500MB)</p>
+                <input type="file" id="file-input" style="display: none" accept="video/*">
+            </div>
+            <div id="upload-status" style="margin-top: 1rem; font-weight: 500; color: var(--primary);"></div>
+        </div>
+
+        <div class="card" id="drawing-section" style="display: none;">
+            <h3>2. Configure Detection Zones</h3>
+            <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Mark polygon regions on the scene layout. Double-click to finalize each zone.</p>
+            <div style="margin-bottom: 1.5rem; display: flex; gap: 0.75rem;">
+                <button class="btn btn-outline" id="btn-draw" onclick="startDrawing()">Draw New Zone</button>
+                <button class="btn btn-outline" id="btn-clear" onclick="clearCanvas()">Clear Configuration</button>
+            </div>
+            
+            <div class="canvas-container">
+                <canvas id="c"></canvas>
+            </div>
+            
+            <div id="zones-list"></div>
+            
+            <div style="margin-top: 2rem;">
+                <button class="btn" id="btn-save" onclick="saveZones()">Save Configuration</button>
+            </div>
+        </div>
+        
+        <div class="card" id="process-section" style="display: none;">
+            <h3>3. Execute Analytics Pipeline</h3>
+            <p style="margin-bottom: 1.5rem;">Processing will run YOLOv8 object detection and DeepSORT identity tracking on the server.</p>
+            <button class="btn" id="btn-run" onclick="runPipeline()">Run Pipeline</button>
+            
+            <div id="loader" class="loader">
+                <div class="spinner"></div>
+                <p style="font-weight: 500;">Analyzing computer vision tracks...</p>
+                <p style="color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem;">This may take a few moments depending on video length.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB: VIDEO -->
+    <div id="video-tab" class="tab-content">
+        <div class="card">
+            <h3 style="margin-bottom: 1rem;">Processed Analytics Feed</h3>
+            <div class="video-container">
+                <video id="result-video" controls>
+                    <source src="/output/annotated_video.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            
+            <h3 style="margin-bottom: 1rem;">Intelligence KPIs</h3>
+            <div id="kpi-container" class="kpi-grid"></div>
+        </div>
+    </div>
+
+    <!-- TAB: ANALYSIS -->
+    <div id="analysis-tab" class="tab-content">
+        <div class="card">
+            <div class="plotly-graph" id="chart-occupancy"></div>
+            <div class="ai-insight" id="insight-occupancy"><strong>AI Insight</strong> Analyzing temporal occupancy trends...</div>
+        </div>
+
+        <div class="card">
+            <div class="plotly-graph" id="chart-lifetime"></div>
+            <div class="ai-insight" id="insight-lifetime"><strong>AI Insight</strong> Evaluating track visibility persistence...</div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="plotly-graph" id="chart-visitors"></div>
+                <div class="ai-insight" id="insight-visitors"><strong>AI Insight</strong> Evaluating visitor volume...</div>
+            </div>
+            <div class="chart-container">
+                <div class="plotly-graph" id="chart-pie"></div>
+                <div class="ai-insight" id="insight-pie"><strong>AI Insight</strong> Evaluating distribution balance...</div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="plotly-graph" id="chart-dwell"></div>
+                <div class="ai-insight" id="insight-dwell"><strong>AI Insight</strong> Evaluating engagement levels...</div>
+            </div>
+            <div class="chart-container">
+                <div class="plotly-graph" id="chart-peak"></div>
+                <div class="ai-insight" id="insight-peak"><strong>AI Insight</strong> Evaluating peak congestion...</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="plotly-graph" id="chart-flow"></div>
+            <div class="ai-insight" id="insight-flow"><strong>AI Insight</strong> Evaluating directional traffic flow...</div>
+        </div>
+
+        <div class="heatmap-grid">
+            <div class="card static-img-card">
+                <h3>Occupancy Density Heatmap</h3>
+                <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 1rem;">Cumulative spatial density of pedestrian hotspots.</p>
+                <img id="heatmap-img" src="/output/heatmap.png">
+            </div>
+            <div class="card static-img-card">
+                <h3>Pedestrian Trajectory Map</h3>
+                <p style="color: var(--muted); font-size: 0.85rem; margin-bottom: 1rem;">Captured history of movement trails and pedestrian paths.</p>
+                <img id="trajectories-img" src="/output/trajectories.png">
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Download Analytics Assets</h3>
+            <div class="download-links">
+                <a href="/output/zone_summary.json" download>📊 Export JSON Summary</a>
+                <a href="/output/frame_log.csv" download>📄 Download Frame Log (CSV)</a>
+                <a href="/output/event_log.csv" download>📝 Download Event Log (CSV)</a>
+                <a href="/output/annotated_video.mp4" download>🎥 Download Annotated Video</a>
+                <a href="/output/heatmap.png" download>🔥 Download Heatmap</a>
+                <a href="/output/trajectories.png" download>Tracks Snapshot</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB: TRACKS -->
+    <div id="tracks-tab" class="tab-content">
+        <div class="card">
+            <h3>Individual Track Behavioral Analysis</h3>
+            <p style="color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Select a Tracking ID to inspect their specific journey through the scene.</p>
+            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 2rem;">
+                <select id="track-id-select" class="btn btn-outline" style="min-width: 200px; text-align: left; padding-right: 2rem; background: var(--surface);">
+                    <option value="">Select Track ID...</option>
+                </select>
+                <button class="btn" onclick="inspectTrack()">Analyze Identity</button>
+            </div>
+            
+            <div id="track-details" style="display: none;">
+                <div class="kpi-grid" id="track-kpis"></div>
+                
+                <div class="charts-grid">
+                    <div class="card">
+                        <h3>Identity Movement Log</h3>
+                        <div id="track-log" style="font-size: 0.85rem; max-height: 400px; overflow-y: auto;"></div>
+                    </div>
+                    <div class="card static-img-card">
+                        <h3>Individual Trajectory Path</h3>
+                        <img id="track-trajectory-img" src="" style="width:100%; border-radius: 8px;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tab Switching
+function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    
+    if(tab === 'setup') {
+        document.querySelector('.tab:first-child').classList.add('active');
+        document.getElementById('setup-tab').classList.add('active');
+    } else {
+        const navId = 'nav-' + tab;
+        const contentId = tab + '-tab';
+        document.getElementById(navId).classList.add('active');
+        document.getElementById(contentId).classList.add('active');
+        
+        if (tab === 'analysis') loadAnalytics();
+        if (tab === 'tracks') loadTrackIds();
+    }
+}
+
+function loadTrackIds() {
+    fetch('/track_ids')
+    .then(res => res.json())
+    .then(ids => {
+        const select = document.getElementById('track-id-select');
+        select.innerHTML = '<option value="">Select Track ID...</option>';
+        ids.forEach(id => {
+            select.innerHTML += `<option value="${id}">Person ID #${id}</option>`;
+        });
+    });
+}
+
+function inspectTrack() {
+    const id = document.getElementById('track-id-select').value;
+    if(!id) return alert('Select a Track ID first.');
+    
+    fetch(`/track_data/${id}`)
+    .then(res => res.json())
+    .then(data => {
+        if(data.error) return alert(data.error);
+        
+        document.getElementById('track-details').style.display = 'block';
+        const summary = data.summary;
+        
+        // Update KPIs
+        const kpis = document.getElementById('track-kpis');
+        kpis.innerHTML = `
+            <div class="kpi-card"><div class="kpi-label">Visibility Duration</div><div class="kpi-value">${summary.duration}s</div><div class="kpi-sub">Total time on scene</div></div>
+            <div class="kpi-card"><div class="kpi-label">Zones Visited</div><div class="kpi-value">${summary.zones_visited_count}</div><div class="kpi-sub">Distinct regions</div></div>
+            <div class="kpi-card"><div class="kpi-label">Re-entries</div><div class="kpi-value">${summary.re_entries}</div><div class="kpi-sub">Backtrack events</div></div>
+            <div class="kpi-card"><div class="kpi-label">Final Position</div><div class="kpi-value">${summary.final_zone}</div><div class="kpi-sub">Last detected zone</div></div>
+        `;
+        
+        // Update Log
+        const log = document.getElementById('track-log');
+        log.innerHTML = `
+            <table style="width:100%; border-collapse: collapse; text-align: left;">
+                <thead style="color: var(--muted); font-size: 0.7rem; text-transform: uppercase;">
+                    <tr><th style="padding: 8px;">Zone</th><th style="padding: 8px;">Entry</th><th style="padding: 8px;">Exit</th><th style="padding: 8px;">Dwell</th></tr>
+                </thead>
+                <tbody>
+                    ${data.movement_history.map(h => `
+                        <tr style="border-bottom: 1px solid var(--border);">
+                            <td style="padding: 8px; font-weight: 600; color: var(--primary);">${h.zone}</td>
+                            <td style="padding: 8px;">${h.entry_time.toFixed(1)}s</td>
+                            <td style="padding: 8px;">${h.exit_time.toFixed(1)}s</td>
+                            <td style="padding: 8px; color: var(--text);">${h.dwell_time}s</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+        
+        // Update Trajectory
+        document.getElementById('track-trajectory-img').src = data.trajectory_image;
+    });
+}
+
+// File Upload Logic
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragleave'));
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFile(fileInput.files[0]);
+});
+
+let canvas;
+let videoScale = { x: 1, y: 1 };
+let drawnPolygons = [];
+
+function handleFile(file) {
+    document.getElementById('upload-status').innerText = `Uploading ${file.name}...`;
+    const formData = new FormData();
+    formData.append('video', file);
+    
+    fetch('/upload', { method: 'POST', body: formData })
+    .then(res => res.json())
+    .then(data => {
+        if(data.error) throw new Error(data.error);
+        document.getElementById('upload-status').innerText = 'File successfully staged for analysis.';
+        setupCanvas(data.frame_data, data.width, data.height);
+    })
+    .catch(err => {
+        document.getElementById('upload-status').innerText = `Upload Error: ${err.message}`;
+        document.getElementById('upload-status').style.color = '#c86464';
+    });
+}
+
+function setupCanvas(imgDataUrl, vidW, vidH) {
+    document.getElementById('drawing-section').style.display = 'block';
+    if(canvas) { canvas.dispose(); }
+    const maxW = 800;
+    const scale = maxW / vidW;
+    const cWidth = maxW;
+    const cHeight = vidH * scale;
+    videoScale = { x: vidW / maxW, y: vidH / cHeight };
+    canvas = new fabric.Canvas('c', { width: cWidth, height: cHeight });
+    fabric.Image.fromURL(imgDataUrl, function(img) {
+        img.scaleToWidth(cWidth);
+        canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+    });
+    canvas.on('mouse:down', function(options) {
+        if (!isDrawing) return;
+        let pointer = canvas.getPointer(options.e);
+        currentPoints.push({ x: pointer.x, y: pointer.y });
+        let circle = new fabric.Circle({
+            radius: 4, fill: '#4f98a3', left: pointer.x, top: pointer.y,
+            originX: 'center', originY: 'center', selectable: false
+        });
+        canvas.add(circle);
+        if (currentPoints.length > 1) {
+            let p1 = currentPoints[currentPoints.length - 2];
+            let p2 = currentPoints[currentPoints.length - 1];
+            let line = new fabric.Line([p1.x, p1.y, p2.x, p2.y], {
+                stroke: '#4f98a3', strokeWidth: 2, selectable: false
+            });
+            lines.push(line);
+            canvas.add(line);
+        }
+    });
+    canvas.on('mouse:dblclick', function() {
+        if (!isDrawing || currentPoints.length < 3) return;
+        isDrawing = false;
+        canvas.getObjects().forEach(o => { if(o.type === 'line' || o.type === 'circle') canvas.remove(o); });
+        let poly = new fabric.Polygon(currentPoints, {
+            fill: 'rgba(79, 152, 163, 0.3)', stroke: '#4f98a3', strokeWidth: 2, selectable: false
+        });
+        canvas.add(poly);
+        drawnPolygons.push(poly);
+        currentPoints = [];
+        lines = [];
+        updateZonesList();
+        document.getElementById('btn-draw').innerText = "Draw New Zone";
+    });
+}
+
+function startDrawing() {
+    isDrawing = true;
+    currentPoints = [];
+    document.getElementById('btn-draw').innerText = "DRAWING (DBL-CLICK TO CLOSE)";
+}
+
+function clearCanvas() {
+    isDrawing = false;
+    currentPoints = [];
+    drawnPolygons = [];
+    canvas.getObjects().forEach(o => canvas.remove(o));
+    updateZonesList();
+    document.getElementById('btn-draw').innerText = "Draw New Zone";
+}
+
+function updateZonesList() {
+    const list = document.getElementById('zones-list');
+    list.innerHTML = '';
+    drawnPolygons.forEach((poly, i) => {
+        list.innerHTML += `
+            <div class="zone-item">
+                <span style="color:var(--primary); font-size: 1.2rem;">■</span>
+                <input type="text" id="zone-name-${i}" value="Zone_${i+1}">
+            </div>
+        `;
+    });
+}
+
+function saveZones() {
+    if(drawnPolygons.length === 0) return alert('Configure at least one detection zone.');
+    const zonesData = drawnPolygons.map((poly, i) => {
+        const scaledPoints = poly.points.map(p => [
+            Math.round(p.x * videoScale.x), 
+            Math.round(p.y * videoScale.y)
+        ]);
+        return {
+            name: document.getElementById(`zone-name-${i}`).value,
+            polygon: scaledPoints
+        };
+    });
+    fetch('/save_zones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ zones: zonesData })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.error) throw new Error(data.error);
+        document.getElementById('process-section').style.display = 'block';
+        alert('Zone configuration optimized and saved.');
+    })
+    .catch(err => alert(err.message));
+}
+
+function runPipeline() {
+    document.getElementById('loader').style.display = 'block';
+    document.getElementById('btn-run').disabled = true;
+    fetch('/process', { method: 'POST' })
+    .then(res => res.json())
+    .then(data => {
+        if(data.error) throw new Error(data.error);
+        document.getElementById('loader').style.display = 'none';
+        const timestamp = new Date().getTime();
+        document.getElementById('result-video').src = '/output/annotated_video.mp4?t=' + timestamp;
+        document.getElementById('heatmap-img').src = '/output/heatmap.png?t=' + timestamp;
+        document.getElementById('trajectories-img').src = '/output/trajectories.png?t=' + timestamp;
+        document.getElementById('result-video').load();
+        switchTab('video');
+    })
+    .catch(err => {
+        alert("Pipeline Execution Error: " + err.message);
+        document.getElementById('loader').style.display = 'none';
+        document.getElementById('btn-run').disabled = false;
+    });
+}
+
+const plotLayout = (title, xtitle, ytitle) => ({
+    title: { text: title, font: { weight: 700, size: 16 } },
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor: 'rgba(0,0,0,0)',
+    font: { color: '#cdccca', family: 'Inter' },
+    margin: { l: 60, r: 20, t: 60, b: 60 },
+    xaxis: { title: xtitle, gridcolor: '#262523', zeroline: false, tickfont: { size: 10 } },
+    yaxis: { title: ytitle, gridcolor: '#262523', zeroline: false, tickfont: { size: 10 } },
+    legend: { bgcolor: 'rgba(0,0,0,0)' },
+    hovermode: 'closest'
+});
+const colors = ["#4f98a3", "#a37950", "#4fa364", "#a34f82", "#6464c8", "#c86464"];
+
+function loadAnalytics() {
+    const timestamp = new Date().getTime();
+    fetch('/results_data?t=' + timestamp)
+    .then(res => res.json())
+    .then(data => {
+        if(data.error) return;
+        const summary = data.summary;
+        const meta = summary._meta || {};
+        const currentZones = data.zones || [];
+        const zoneNames = Object.keys(summary).filter(k => k !== '_meta');
+        const kpiContainer = document.getElementById('kpi-container');
+        kpiContainer.innerHTML = '';
+        
+        const busiestZone = zoneNames.length ? zoneNames.reduce((a, b) => summary[a].unique_visitors > summary[b].unique_visitors ? a : b, zoneNames[0]) : "N/A";
+        const maxOccZone = zoneNames.length ? zoneNames.reduce((a, b) => summary[a].peak_occupancy > summary[b].peak_occupancy ? a : b, zoneNames[0]) : "N/A";
+        const avgDwellGlobal = zoneNames.length ? (zoneNames.reduce((a, b) => a + summary[b].average_dwell_time_sec, 0) / zoneNames.length).toFixed(1) : 0;
+        const globalKPIs = [
+            { label: 'Total Tracked', val: meta.total_people_tracked, sub: 'Confirmed IDs' },
+            { label: 'Unique Visitors', val: meta.total_unique_visitors, sub: 'Total count' },
+            { label: 'Busiest Zone', val: busiestZone, sub: `${summary[busiestZone]?.unique_visitors || 0} visitors` },
+            { label: 'Peak Crowd', val: summary[maxOccZone]?.peak_occupancy || 0, sub: `In ${maxOccZone}` },
+            { label: 'Avg Dwell', val: avgDwellGlobal + 's', sub: 'Scene average' },
+            { label: 'Total Zones', val: meta.total_zones, sub: 'Active regions' }
+        ];
+        globalKPIs.forEach(kpi => {
+            kpiContainer.innerHTML += `<div class="kpi-card"><div class="kpi-label">${kpi.label}</div><div class="kpi-value">${kpi.val}</div><div class="kpi-sub">${kpi.sub}</div></div>`;
+        });
+        
+        const zoneColorMap = {};
+        currentZones.forEach(z => { zoneColorMap[z.name] = `rgb(${z.color[0]}, ${z.color[1]}, ${z.color[2]})`; });
+        const chartColors = zoneNames.map((z, i) => zoneColorMap[z] || colors[i % colors.length]);
+
+        // 1. Occupancy Trend
+        const tsTraces = data.time_series.map((ts, i) => ({
+            x: ts.x, y: ts.y, name: ts.name, mode: 'lines', 
+            line: {color: zoneColorMap[ts.name] || colors[i % colors.length], shape: 'spline', width: 3}
+        }));
+        Plotly.newPlot('chart-occupancy', tsTraces, plotLayout('Temporal Occupancy Flux Analysis', 'Timeline (Seconds)', 'Personnel Count'));
+        
+        const maxOccAll = zoneNames.length ? Math.max(...zoneNames.map(z => summary[z].peak_occupancy)) : 0;
+        document.getElementById('insight-occupancy').innerHTML = `<strong>AI Insight</strong> Personnel flow analysis shows ${busiestZone} as the primary focal point. Global peak occupancy of ${maxOccAll} individuals detected across active detection grids.`;
+
+        // 2. Track Lifetime
+        Plotly.newPlot('chart-lifetime', [{
+            x: meta.track_lifetimes || [], type: 'histogram', marker: {color: '#4f98a3'}
+        }], plotLayout('Personnel Visibility Persistence Distribution', 'Dwell Duration (Seconds)', 'Frequency (Identities)'));
+        
+        const avgLife = meta.track_lifetimes?.length ? (meta.track_lifetimes.reduce((a,b)=>a+b,0)/meta.track_lifetimes.length).toFixed(1) : 0;
+        document.getElementById('insight-lifetime').innerHTML = `<strong>AI Insight</strong> Average tracking persistence is ${avgLife}s. Visibility distribution indicates ${meta.track_lifetimes?.some(l=>l>30) ? 'sustained presence' : 'transient movement'} within the monitored surveillance perimeter.`;
+
+        // 3. Visitor Comparison
+        Plotly.newPlot('chart-visitors', [{
+            x: zoneNames, y: zoneNames.map(z => summary[z].unique_visitors), 
+            type: 'bar', marker: {color: chartColors}
+        }], plotLayout('Zone-Based Personnel Volume Comparison', 'Detection Zone', 'Unique Visitor Count'));
+        document.getElementById('insight-visitors').innerHTML = `<strong>AI Insight</strong> ${busiestZone} recorded the highest engagement volume. Spatial distribution suggests a ${zoneNames.length > 1 ? 'fragmented' : 'centralized'} movement pattern across configured zones.`;
+
+        // 4. Pie Chart
+        Plotly.newPlot('chart-pie', [{
+            labels: zoneNames, values: zoneNames.map(z => summary[z].unique_visitors), 
+            type: 'pie', hole: 0.4, marker: {colors: chartColors}
+        }], plotLayout('Personnel Distribution Density Share', '', 'Percentage (%)'));
+        const topShare = zoneNames.length ? (Math.max(...zoneNames.map(z => summary[z].unique_visitors)) / meta.total_unique_visitors * 100).toFixed(1) : 0;
+        document.getElementById('insight-pie').innerHTML = `<strong>AI Insight</strong> ${busiestZone} dominates scene utilization with ${topShare}% of total visitor traffic. Distribution metrics indicate ${topShare > 50 ? 'concentrated' : 'balanced'} spatial usage.`;
+
+        // 5. Dwell Time
+        Plotly.newPlot('chart-dwell', [{
+            y: zoneNames, x: zoneNames.map(z => summary[z].average_dwell_time_sec), 
+            type: 'bar', orientation: 'h', marker: {color: chartColors}
+        }], plotLayout('Average Personnel Engagement Duration', 'Average Dwell (Seconds)', 'Detection Zone'));
+        const longestDwell = zoneNames.length ? zoneNames.reduce((a,b)=>summary[a].average_dwell_time_sec > summary[b].average_dwell_time_sec ? a : b) : "N/A";
+        document.getElementById('insight-dwell').innerHTML = `<strong>AI Insight</strong> ${longestDwell} identified as high-engagement region with average dwell of ${summary[longestDwell]?.average_dwell_time_sec || 0}s. Potential gathering hotspot detected.`;
+
+        // 6. Peak Occupancy
+        Plotly.newPlot('chart-peak', [{
+            x: zoneNames, y: zoneNames.map(z => summary[z].peak_occupancy), 
+            type: 'bar', marker: {color: chartColors}
+        }], plotLayout('Instantaneous Peak Occupancy Metrics', 'Detection Zone', 'Max Concurrent Personnel'));
+        document.getElementById('insight-peak').innerHTML = `<strong>AI Insight</strong> Peak congestion of ${summary[maxOccZone]?.peak_occupancy || 0} individuals observed in ${maxOccZone}. Surge metrics suggest localized crowd density spikes.`;
+
+        // 7. Flow Balance
+        Plotly.newPlot('chart-flow', [
+            { x: zoneNames, y: zoneNames.map(z => summary[z].entries), name: 'Inbound', type: 'bar', marker: {color: '#4f98a3'} },
+            { x: zoneNames, y: zoneNames.map(z => summary[z].exits), name: 'Outbound', type: 'bar', marker: {color: '#a34f82'} }
+        ], { ...plotLayout('Zonal Inbound vs Outbound Flow Analysis', 'Detection Zone', 'Personnel Events'), barmode: 'group' });
+        const netFlow = busiestZone !== "N/A" ? (summary[busiestZone].entries - summary[busiestZone].exits) : 0;
+        document.getElementById('insight-flow').innerHTML = `<strong>AI Insight</strong> ${Math.abs(netFlow)} individuals net ${netFlow > 0 ? 'increase' : 'decrease'} in ${busiestZone}. Directional flow suggests ${netFlow > 0 ? 'accumulation' : 'transit'} behavior in this region.`;
+    });
+}
+</script>
+</body>
+</html>

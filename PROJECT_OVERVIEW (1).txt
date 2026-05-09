@@ -1,0 +1,124 @@
+# Zone Tracker — Master Build Instructions
+
+## Objective
+
+Build a **Real-Time People Tracking & Zone-Based Occupancy Analytics** system with a minimal, elegant UI.
+
+The system must:
+
+- Detect only `person` objects from the input video using YOLOv8
+- Track people with persistent IDs using DeepSORT
+- Define 4 meaningful zones based on the actual video scene
+- Compute per-zone analytics:
+  - Live occupancy count
+  - Total unique visitors
+  - Average dwell time in seconds
+  - Peak occupancy and timestamp
+- Compute a zone transition matrix
+- Export:
+  - Annotated output video
+  - Summary JSON
+  - Frame-by-frame occupancy CSV
+  - Event log CSV
+- Provide a clean Streamlit UI for demo
+
+---
+
+## Project Structure
+
+Create exactly this structure:
+
+```text
+zone-tracker/
+├── app.py
+├── tracker.py
+├── analytics.py
+├── zone_config.py
+├── ui_helpers.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+│
+├── config/
+│   └── zones.json
+│
+├── input/
+│   └── video.mp4
+│
+└── output/
+    ├── annotated_video.mp4
+    ├── zone_summary.json
+    ├── frame_log.csv
+    ├── event_log.csv
+    └── zone_snapshot.png
+```
+
+---
+
+## Product Positioning
+
+This should not look like a generic “YOLO demo”.
+
+Position it as:
+
+> A zone-aware occupancy intelligence system that transforms raw surveillance footage into interpretable movement analytics.
+
+The UI should feel like a lightweight analytics product, not a student experiment.
+
+---
+
+## Design Language
+
+Use a minimal dark theme:
+
+- Background: `#0e0e10`
+- Surface: `#16161a`
+- Border: `#262523`
+- Primary accent: `#4f98a3`
+- Text: `#cdccca`
+- Muted text: `#797876`
+
+Design goals:
+
+- Elegant
+- Quiet
+- Data-first
+- No clutter
+- No bright gradients
+- No flashy effects
+
+---
+
+## Build Rules
+
+- Use `yolov8n.pt` for speed
+- Use `deep-sort-realtime` for tracking
+- Use bottom-center of each bounding box as the zone assignment point
+- If a point falls on overlapping boundaries, the smaller polygon wins
+- Unique visitor count is per-zone per-track-ID, counted once
+- Dwell time is accumulated only while the track remains assigned to that zone
+- Export all outputs to `output/`
+- UI must have:
+  - Process tab
+  - Analytics tab
+  - Video preview
+  - KPI cards
+  - Trend chart
+  - Transition matrix heatmap
+  - Download buttons
+
+---
+
+## Development Sequence
+
+Build in this order:
+
+1. `requirements.txt`
+2. `zone_config.py`
+3. `analytics.py`
+4. `ui_helpers.py`
+5. `tracker.py`
+6. `app.py`
+7. `README.md`
+
+Do not skip sequence.

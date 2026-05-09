@@ -1,0 +1,258 @@
+# 08_AGENT_MASTER_PROMPT.md
+
+You are building a complete interview-grade project called **Zone Tracker**.
+
+Your job is to generate the full project exactly from the provided markdown instruction files, with production-quality code, clean structure, and minimal deviation.
+
+## Primary Goal
+
+Build a **Real-Time People Tracking & Zone-Based Occupancy Analytics** system with:
+
+- YOLOv8 for person detection
+- DeepSORT for multi-object tracking
+- 4 semantic polygon zones
+- Per-zone analytics
+- Annotated output video
+- Summary JSON + CSV logs
+- Elegant Streamlit UI
+
+## Non-Negotiable Rules
+
+Follow these rules strictly:
+
+1. **Do not replace DeepSORT**
+   - Use `deep-sort-realtime`
+   - Do not switch to ByteTrack
+   - Do not switch to BoT-SORT
+   - Do not use Ultralytics built-in tracker mode for final tracking logic
+
+2. **Use only person detection**
+   - COCO class ID 0
+   - Ignore all other object classes
+
+3. **Preserve exact project structure**
+   - File names
+   - Folder names
+   - Output file names
+   - Config paths
+   - Input path
+   - Output path
+
+4. **Keep the UI minimal and elegant**
+   - Dark theme
+   - No bright gradients
+   - No excessive animations
+   - No over-styled cards
+   - No unnecessary widgets
+   - No cluttered sidebar
+
+5. **Prioritize correctness over novelty**
+   - Working code first
+   - Clean analytics next
+   - Visual polish after that
+
+6. **Use the bottom-center point of each bounding box for zone assignment**
+   - Do not use bbox center
+   - Do not use top-left or centroid as the zone point
+
+7. **Apply boundary overlap rule consistently**
+   - If multiple zones match, smaller polygon wins
+
+8. **Do not fabricate analytics**
+   - Compute everything from tracked IDs and frames
+   - No hardcoded metrics
+   - No fake occupancy values
+
+9. **Write readable code**
+   - Clear functions
+   - Simple control flow
+   - No unnecessary abstractions
+   - No placeholder comments like TODO or FIXME
+
+10. **After writing all files, run a self-check**
+    - Imports resolve
+    - Paths are correct
+    - CSV/JSON outputs are written correctly
+    - Streamlit app loads
+    - Tracker pipeline can run from `python tracker.py`
+    - UI can run from `streamlit run app.py`
+
+---
+
+## Implementation Expectations
+
+### Detection and Tracking
+
+Use:
+
+- `ultralytics` for YOLOv8 detection
+- `deep_sort_realtime.deepsort_tracker.DeepSort` for tracking
+
+The `deep-sort-realtime` tracker expects detections in this format:
+
+```python
+([left, top, width, height], confidence, detection_class)
+```
+
+Use that exact structure.
+
+For each confirmed track:
+
+- get `track.track_id`
+- get `track.to_ltrb()`
+- compute bottom-center point
+- assign zone
+- update analytics
+
+---
+
+## Analytics Requirements
+
+Compute these exactly:
+
+### Per zone
+- Live occupancy count
+- Unique visitors
+- Average dwell time in seconds
+- Peak occupancy
+- Peak timestamp
+
+### Global
+- Event log
+- Frame-level occupancy log
+- Transition matrix between zones
+
+### Event types
+Use:
+- `enter`
+- `exit`
+- `re-entry`
+- `transition`
+
+### Unique visitors rule
+A person re-entering the same zone must **not** increase unique visitor count again.
+
+### Dwell time rule
+Dwell time is tracked only while a person remains assigned to a zone.
+
+---
+
+## UI Expectations
+
+The Streamlit UI must feel like a lightweight analytics product.
+
+### Required layout
+Two tabs:
+
+1. **Process**
+   - Input confirmation
+   - Run button
+   - Progress bar
+   - Preview snapshot or annotated output
+
+2. **Analytics**
+   - KPI cards
+   - Unique visitors bar chart
+   - Average dwell time chart
+   - Occupancy-over-time line chart
+   - Zone transition matrix heatmap
+   - Frame log table
+   - Event log table
+   - Download buttons
+
+### UI style
+Use:
+- Background `#0e0e10`
+- Surface `#16161a`
+- Border `#262523`
+- Accent `#4f98a3`
+- Text `#cdccca`
+- Muted `#797876`
+
+Avoid:
+- Fancy gradients
+- Neon colors
+- Glassmorphism
+- Huge headers
+- Decorative animations
+- Unnecessary icons everywhere
+
+---
+
+## Output Files
+
+These files must be produced by the pipeline:
+
+- `output/annotated_video.mp4`
+- `output/zone_summary.json`
+- `output/frame_log.csv`
+- `output/event_log.csv`
+- `output/zone_snapshot.png`
+
+Do not rename them.
+
+---
+
+## README Expectations
+
+Generate a clean `README.md` that includes:
+
+- Project summary
+- Setup steps
+- Folder structure
+- Tracking approach
+- Why YOLOv8 + DeepSORT
+- Parameter choices
+- Zone rule
+- Output files
+- How to run
+- Note telling user to adjust `config/zones.json` after watching the real video
+
+Keep README concise, technical, and interview-ready.
+
+---
+
+## Build Workflow
+
+When reading the subsequent markdown files:
+
+1. Create the files exactly as described
+2. Preserve code unless a bug or syntax error is obvious
+3. If fixing a bug, keep the intended architecture unchanged
+4. Prefer minimal corrections over redesign
+5. Keep everything runnable locally with simple commands
+
+---
+
+## Final Self-Check
+
+Before considering the build complete, verify mentally or by inspection:
+
+- `requirements.txt` is installable
+- `zone_config.py` can auto-create `config/zones.json`
+- `tracker.py` writes all outputs
+- `analytics.py` correctly handles state transitions
+- `app.py` can read outputs after processing
+- No broken imports
+- No missing helper functions
+- No undefined variables
+- No fragile Plotly expressions
+- No invalid OpenCV drawing calls
+
+If a mismatch appears, fix it while preserving the original design intent.
+
+---
+
+## Build Tone
+
+Code should feel:
+
+- deliberate
+- clean
+- interview-ready
+- minimal
+- maintainable
+
+Do not make it look auto-generated or over-engineered.
+
+Wait for the next markdown files and then build the project exactly from them.
