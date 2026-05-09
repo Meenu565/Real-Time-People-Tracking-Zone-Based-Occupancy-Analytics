@@ -1,8 +1,43 @@
-venv/
+# Python
 __pycache__/
-*.pyc
-output/*.mp4
-output/*.csv
-output/*.json
-output/*.png
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Model Weights
+*.pt
+*.pth
+*.onnx
+
+# Data & Video
+input/
+output/
+vidp.mp4
+*.mp4
+*.avi
+*.mov
+*.png
+*.jpg
+*.jpeg
+*.csv
+*.json
+
+# Logs
+*.log
+agent_master_prompt*.txt
+analytics_engine*.txt
+ANALYTICS_VISUALIZATION_REQUIREMENTS*.txt
+PROJECT_OVERVIEW*.txt
+readme*.txt
+requirements and setup*.txt
+streamlit_UI*.txt
+tracker_pipeline*.txt
+UI_helper*.txt
+zone_config*.txt
+
+# IDE
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
